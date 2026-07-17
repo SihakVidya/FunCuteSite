@@ -78,7 +78,7 @@
   /* Fan position / sway / hover are split across translate, rotate and scale
      (three independent properties) so they never clobber each other. */
   .pola{
-    position:absolute; top:50%; left:50%;
+    position:absolute; top:50%; left:50%; margin:0;
     --x:0px; --rot:0deg; --s:1; --d:.4s;
     width:210px; background:var(--white); padding:12px 12px 42px;
     border-radius:6px; box-shadow:0 18px 40px var(--shadow);
@@ -269,24 +269,30 @@
 <script>
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ---------- Ambient floating hearts ---------- */
+  /* ---------- Ambient floating hearts (throttled to stay smooth) ---------- */
   (function(){
     if(reduce) return;
     const layer = document.getElementById("hearts");
     const glyphs = ["💗","💕","💖","🌸","💞","🩷"];
+    const mobile = window.matchMedia("(max-width:560px)").matches;
+    const MAX   = mobile ? 7 : 14;    // hard cap on hearts alive at once
+    const EVERY = mobile ? 1400 : 900; // ms between spawns
+    let count = 0;
     function spawn(){
+      if(document.hidden || count >= MAX) return; // skip when hidden or full
+      count++;
       const h = document.createElement("span");
       h.className = "float-heart";
       h.textContent = glyphs[Math.floor(Math.random()*glyphs.length)];
-      h.style.left = Math.random()*94 + "vw";
-      h.style.fontSize = (14 + Math.random()*22) + "px";
-      const dur = 7 + Math.random()*7;
+      h.style.left = Math.random()*92 + "vw";
+      h.style.fontSize = (14 + Math.random()*16) + "px";
+      const dur = 7 + Math.random()*5;
       h.style.animationDuration = dur + "s";
       layer.appendChild(h);
-      setTimeout(()=>h.remove(), dur*1000);
+      setTimeout(()=>{ h.remove(); count--; }, dur*1000);
     }
-    for(let i=0;i<12;i++) setTimeout(spawn, i*260);
-    setInterval(spawn, 650);
+    for(let i=0;i<(mobile?4:8);i++) setTimeout(spawn, i*320);
+    setInterval(spawn, EVERY);
   })();
 
   /* settle the polaroid stack so it sways gently after dealing in */
