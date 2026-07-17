@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Will you say yes to me tomorrow?</title>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Dancing+Script:wght@600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+<!-- Confetti library (asset source) -->
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+<style>
+  :root{
+    --white:#ffffff;
+    --paper:#FFF5F8;
+    --blush:#FFD9E4;
+    --blush-2:#FFE9F0;
+    --pink:#FF5C8A;
+    --pink-deep:#E84479;
+    --rose:#B32B63;
+    --ink:#6B3A4C;
+    --tape:#F6C9D6;
+    --shadow:rgba(179,43,99,.18);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;overflow-x:hidden;}
+  body{
+    font-family:"Quicksand",system-ui,sans-serif;
+    color:var(--ink);
+    background-color:var(--paper);
+    /* dotted texture instead of a gradient */
+    background-image:radial-gradient(var(--blush) 1.4px, transparent 1.5px);
+    background-size:26px 26px;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+
+  /* ambient floating hearts live here */
+  #hearts{
+    position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden;
+  }
+  .float-heart{
+    position:absolute; bottom:-40px; font-size:22px; opacity:0;
+    animation:floatUp linear forwards; will-change:transform,opacity;
+  }
+  @keyframes floatUp{
+    0%{ transform:translateY(0) rotate(0deg) scale(.7); opacity:0; }
+    12%{ opacity:.9; }
+    90%{ opacity:.9; }
+    100%{ transform:translateY(-112vh) rotate(40deg) scale(1.1); opacity:0; }
+  }
+
+  .stage{ position:relative; z-index:1; }
+
+  .screen{
+    min-height:100vh;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:30px 20px 48px;
+  }
+  #celebrate{ display:none; }
+
+  .eyebrow{
+    font-family:"Quicksand"; font-weight:600; letter-spacing:.34em;
+    text-transform:uppercase; font-size:13px; color:var(--pink);
+    margin:0 0 26px; opacity:0; animation:fadeDown .8s .2s ease forwards;
+  }
+  @keyframes fadeDown{ from{opacity:0; transform:translateY(-12px);} to{opacity:1; transform:none;} }
+
+  /* ---------- Polaroid stack ---------- */
+  .polas{
+    position:relative; width:min(500px,92vw); height:288px; margin:0 auto 4px;
+  }
+  /* Fan position / sway / hover are split across translate, rotate and scale
+     (three independent properties) so they never clobber each other. */
+  .pola{
+    position:absolute; top:50%; left:50%;
+    --x:0px; --rot:0deg; --s:1; --d:.4s;
+    width:210px; background:var(--white); padding:12px 12px 42px;
+    border-radius:6px; box-shadow:0 18px 40px var(--shadow);
+    translate:calc(-50% + var(--x)) -50%;
+    rotate:var(--rot);
+    scale:var(--s);
+    opacity:0;
+    animation:fadeIn .6s ease var(--d) forwards,
+              dropIn .8s cubic-bezier(.22,.9,.28,1.2) var(--d) backwards;
+    transition:translate .3s ease, scale .3s ease, rotate .3s ease, box-shadow .3s ease;
+    cursor:pointer;
+  }
+  .pola img{ width:100%; height:198px; object-fit:cover; border-radius:3px; display:block; background:var(--blush-2); }
+  .pola .cap{ font-family:"Dancing Script"; font-size:22px; color:var(--rose); margin-top:8px; line-height:1; }
+  .pola::before{ /* tape */
+    content:""; position:absolute; top:-12px; left:50%; width:74px; height:24px;
+    transform:translateX(-50%) rotate(var(--tr,-4deg));
+    background:var(--tape); opacity:.75; border-radius:2px;
+    box-shadow:0 2px 6px rgba(179,43,99,.12);
+  }
+  /* hover only touches translate-Y (via a bump var), scale and z — never rotate,
+     so the ambient sway keeps running underneath without any jump. */
+  .pola:hover{
+    translate:calc(-50% + var(--x)) calc(-50% - 16px);
+    scale:calc(var(--s) + .06);
+    box-shadow:0 30px 60px var(--shadow); z-index:9;
+  }
+
+  /* fan: left (seaside) · center-front (café) · right (home) */
+  .p1{ --x:-118px; --rot:-15deg; --s:1;    --tr:6deg;  --d:.15s; z-index:1; }
+  .p2{ --x:0px;    --rot:3deg;   --s:1.04; --tr:-3deg; --d:.45s; z-index:3; }
+  .p3{ --x:118px;  --rot:15deg;  --s:1;    --tr:5deg;  --d:.3s;  z-index:2; }
+
+  @keyframes fadeIn{ from{opacity:0;} to{opacity:1;} }
+  @keyframes dropIn{
+    from{ translate:calc(-50% + var(--x)) -180%; scale:.55; rotate:-2deg; }
+    to{   translate:calc(-50% + var(--x)) -50%;  scale:var(--s); rotate:var(--rot); }
+  }
+
+  /* gentle sway — animates ONLY rotate, leaving translate/scale free for hover */
+  .polas.settled .pola{ opacity:1; animation:swayRot 6.5s ease-in-out infinite; }
+  .polas.settled .p1{ animation-duration:6s; }
+  .polas.settled .p3{ animation-duration:7s; }
+  @keyframes swayRot{
+    0%,100%{ rotate:var(--rot); }
+    50%{ rotate:calc(var(--rot) + 2deg); }
+  }
+
+  /* ---------- Headline ---------- */
+  h1.ask{
+    font-family:"Fraunces",serif; font-weight:600; color:var(--rose);
+    font-size:clamp(30px,6.2vw,58px); line-height:1.08; margin:14px 0 4px; max-width:16ch;
+    opacity:0; animation:rise .9s .95s ease forwards;
+  }
+  h1.ask .tm{
+    display:inline-block; font-family:"Dancing Script"; font-weight:700; color:var(--pink);
+    font-size:1.28em; transform:rotate(-3deg);
+  }
+  .sub{
+    max-width:34ch; font-size:16px; color:var(--ink); opacity:0;
+    margin:8px auto 22px; animation:rise .9s 1.15s ease forwards;
+  }
+  @keyframes rise{ from{opacity:0; transform:translateY(16px);} to{opacity:1; transform:none;} }
+
+  /* ---------- Buttons ---------- */
+  .btns{ display:flex; gap:16px; flex-wrap:wrap; justify-content:center;
+    opacity:0; animation:rise .9s 1.35s ease forwards; }
+  .btn{
+    font-family:"Quicksand"; font-weight:700; font-size:18px; cursor:pointer;
+    border:none; border-radius:999px; padding:16px 34px; color:var(--white);
+    background:var(--pink); box-shadow:0 12px 26px var(--shadow);
+    transition:transform .18s ease, box-shadow .18s ease, background .18s ease;
+  }
+  .btn:hover{ transform:translateY(-3px) scale(1.05); background:var(--pink-deep); box-shadow:0 18px 34px var(--shadow); }
+  .btn:active{ transform:translateY(0) scale(.98); }
+  .btn:focus-visible{ outline:3px solid var(--rose); outline-offset:3px; }
+  .btn.primary{ font-size:20px; padding:18px 40px; animation:heartbeat 1.6s ease-in-out infinite; }
+  @keyframes heartbeat{ 0%,100%{transform:scale(1);} 12%{transform:scale(1.08);} 24%{transform:scale(1);} 36%{transform:scale(1.05);} 48%{transform:scale(1);} }
+  .tiny{ margin-top:22px; font-size:14px; color:var(--pink); font-weight:600; opacity:0; animation:rise .9s 1.55s ease forwards; }
+
+  /* ---------- Celebration ---------- */
+  #celebrate .bigheart{
+    font-size:96px; line-height:1; animation:pop .6s cubic-bezier(.2,1.4,.4,1) both, beat 1.3s .6s ease-in-out infinite;
+  }
+  @keyframes pop{ from{transform:scale(0) rotate(-20deg); opacity:0;} to{transform:scale(1) rotate(0); opacity:1;} }
+  @keyframes beat{ 0%,100%{transform:scale(1);} 25%{transform:scale(1.14);} 40%{transform:scale(1);} }
+  h1.yay{
+    font-family:"Fraunces",serif; font-weight:700; color:var(--rose);
+    font-size:clamp(34px,7vw,66px); margin:14px 0 2px; opacity:0; animation:rise .8s .25s ease forwards;
+  }
+  .yay-script{
+    font-family:"Dancing Script"; font-weight:700; color:var(--pink);
+    font-size:clamp(26px,4.4vw,38px); margin:0 0 26px; opacity:0; animation:rise .8s .45s ease forwards;
+  }
+  .row{ display:flex; gap:14px; flex-wrap:wrap; justify-content:center; margin:6px auto 28px; opacity:0; animation:rise .8s .65s ease forwards; }
+  .row .pola{ position:static; translate:none; scale:1; rotate:var(--rot); animation:none; opacity:1; width:170px; }
+  .row .pola:hover{ translate:0 -10px; rotate:0deg; scale:1.05; z-index:9; }
+  .row .p1{ --rot:-7deg; } .row .p2{ --rot:3deg; } .row .p3{ --rot:8deg; }
+  .replay{ background:transparent; color:var(--rose); border:2px solid var(--pink);
+    box-shadow:none; opacity:0; animation:rise .8s .85s ease forwards; }
+  .replay:hover{ background:var(--blush-2); }
+
+  footer{ position:relative; z-index:1; text-align:center; padding:18px; font-size:12px; color:var(--pink); opacity:.75; }
+
+  @media (max-width:560px){
+    .screen{ padding:28px 16px 44px; overflow-x:clip; }
+    /* ASK fan — capped so it can never exceed the phone width */
+    .polas{ width:100%; max-width:340px; height:238px; }
+    .pola{ width:140px; padding:9px 9px 28px; } .pola img{ height:126px; }
+    .pola .cap{ font-size:18px; }
+    .p1{ --x:-60px; --rot:-11deg; }
+    .p3{ --x:60px;  --rot:11deg; }
+    .sub{ font-size:15px; }
+    .btns{ gap:12px; width:100%; }
+    .btn{ font-size:17px; padding:14px 26px; }
+    .btn.primary{ font-size:17px; padding:15px 28px; }
+    /* CELEBRATION photos — fixed-width, no-wrap, no-rotation flex row:
+       deterministic centering that can't drift or spill past the viewport */
+    #celebrate .bigheart{ font-size:74px; }
+    .row{ display:flex; flex-wrap:nowrap; justify-content:center; gap:8px;
+      width:100%; max-width:320px; margin:6px auto 20px; padding:0; }
+    .row .pola{ flex:0 0 auto; width:92px; position:static;
+      translate:none; rotate:0deg; scale:1; margin:0; padding:6px 6px 14px; }
+    .row .pola:hover{ translate:none; rotate:0deg; scale:1.05; }
+    .row .pola img{ height:auto; aspect-ratio:3/4; }
+    .row .pola::before{ width:40px; height:14px; top:-7px; }
+  }
+  @media (max-width:380px){
+    .polas{ max-width:300px; height:224px; }
+    .pola{ width:126px; } .pola img{ height:114px; }
+    .p1{ --x:-50px; --rot:-10deg; } .p3{ --x:50px; --rot:10deg; }
+    .btns{ flex-direction:column; align-items:stretch; }
+    .btn{ width:100%; }
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *{ animation-duration:.001ms !important; animation-iteration-count:1 !important; }
+    .float-heart{ display:none; }
+    .pola{ animation:none !important; opacity:1 !important; }
+    .btn.primary{ animation:none !important; }
+    h1.ask,.sub,.btns,.tiny,.eyebrow,h1.yay,.yay-script,.row,.replay{ opacity:1 !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="hearts" aria-hidden="true"></div>
+
+<div class="stage">
+
+  <!-- ASK -->
+  <section class="screen" id="ask">
+    <p class="eyebrow">a little question for you</p>
+
+    <div class="polas" id="polas">
+      <figure class="pola p1"><img src="img/seaside.jpg" alt="Us by the sea" /><figcaption class="cap">by the sea</figcaption></figure>
+      <figure class="pola p2"><img src="img/cafe.jpg" alt="Us at the café" /><figcaption class="cap">coffee dates</figcaption></figure>
+      <figure class="pola p3"><img src="img/home.jpg" alt="Us at home" /><figcaption class="cap">cozy nights</figcaption></figure>
+    </div>
+
+    <h1 class="ask">Will you say yes to me <span class="tm">tomorrow?</span></h1>
+    <p class="sub">Every photo here is a little reason. Tomorrow I want to add one more — the biggest one.</p>
+
+    <div class="btns">
+      <button class="btn" id="yesA">Yes</button>
+      <button class="btn primary" id="yesB">Yes, obviously 🥰</button>
+    </div>
+    <p class="tiny">there's really only one answer 💗</p>
+  </section>
+
+  <!-- CELEBRATE -->
+  <section class="screen" id="celebrate">
+    <div class="bigheart">💖</div>
+    <h1 class="yay">You said YES!</h1>
+    <p class="yay-script">see you tomorrow, my love 💍</p>
+    <div class="row">
+      <figure class="pola p1"><img src="img/seaside.jpg" alt="Us by the sea" /></figure>
+      <figure class="pola p2"><img src="img/cafe.jpg" alt="Us at the café" /></figure>
+      <figure class="pola p3"><img src="img/home.jpg" alt="Us at home" /></figure>
+    </div>
+    <button class="btn replay" id="replay">replay 💕</button>
+  </section>
+
+</div>
+
+<footer>made with 💗 · just for you</footer>
+
+<script>
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- Ambient floating hearts ---------- */
+  (function(){
+    if(reduce) return;
+    const layer = document.getElementById("hearts");
+    const glyphs = ["💗","💕","💖","🌸","💞","🩷"];
+    function spawn(){
+      const h = document.createElement("span");
+      h.className = "float-heart";
+      h.textContent = glyphs[Math.floor(Math.random()*glyphs.length)];
+      h.style.left = Math.random()*94 + "vw";
+      h.style.fontSize = (14 + Math.random()*22) + "px";
+      const dur = 7 + Math.random()*7;
+      h.style.animationDuration = dur + "s";
+      layer.appendChild(h);
+      setTimeout(()=>h.remove(), dur*1000);
+    }
+    for(let i=0;i<12;i++) setTimeout(spawn, i*260);
+    setInterval(spawn, 650);
+  })();
+
+  /* settle the polaroid stack so it sways gently after dealing in */
+  setTimeout(()=>document.getElementById("polas").classList.add("settled"), 1700);
+
+  /* ---------- Confetti helpers (library assets) ---------- */
+  const heart = confetti.shapeFromText ? confetti.shapeFromText({ text:"💖", scalar:2.4 }) : null;
+  const petal = confetti.shapeFromText ? confetti.shapeFromText({ text:"🌸", scalar:2.2 }) : null;
+  const PINKS = ["#FF5C8A","#FFD9E4","#B32B63","#FFB6C1","#ffffff","#FF9EBB"];
+
+  function burst(){
+    const shapes = heart ? [heart, petal] : undefined;
+    confetti({ particleCount:70, spread:75, startVelocity:55, origin:{x:.5,y:.7}, colors:PINKS, shapes, scalar:1.4 });
+    confetti({ particleCount:50, angle:60, spread:70, origin:{x:0,y:.9}, colors:PINKS, shapes, scalar:1.3 });
+    confetti({ particleCount:50, angle:120, spread:70, origin:{x:1,y:.9}, colors:PINKS, shapes, scalar:1.3 });
+  }
+  function rain(){
+    const end = Date.now() + 1400;
+    (function frame(){
+      confetti({ particleCount:3, startVelocity:0, ticks:220, gravity:.7,
+        origin:{ x:Math.random(), y:-0.1 }, colors:PINKS,
+        shapes: heart?[heart]:undefined, scalar:1.5, flat:true });
+      if(Date.now() < end) requestAnimationFrame(frame);
+    })();
+  }
+
+  /* ---------- Say Yes ---------- */
+  function sayYes(){
+    burst();
+    document.getElementById("ask").style.display = "none";
+    const c = document.getElementById("celebrate");
+    c.style.display = "flex";
+    window.scrollTo(0,0);
+    if(!reduce){ rain(); setTimeout(rain, 900); }
+  }
+  document.getElementById("yesA").addEventListener("click", sayYes);
+  document.getElementById("yesB").addEventListener("click", sayYes);
+  document.getElementById("replay").addEventListener("click", ()=>{
+    document.getElementById("celebrate").style.display = "none";
+    document.getElementById("ask").style.display = "flex";
+    window.scrollTo(0,0);
+  });
+</script>
+</body>
+</html>
